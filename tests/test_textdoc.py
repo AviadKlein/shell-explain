@@ -126,6 +126,34 @@ INVOKING JQ
               This option passes a value to the jq program as a predefined variable.
 """
 
+ARGPARSE_HELP = """usage: llm-wiki [-h] [--version]
+                {fm,trace,merge-driver,a-very-long-subcommand} ...
+
+Tooling for LLM-maintained wiki vaults.
+
+positional arguments:
+  {fm,trace,merge-driver,a-very-long-subcommand}
+    fm                  page frontmatter: kinds, spec, set, patch, check,
+                        format, dirs
+    trace               wiki-query traces: hook entry point, show, list
+    merge-driver        git merge driver for wiki pages
+    a-very-long-subcommand
+                        description on its own line
+
+options:
+  -h, --help            show this help message and exit
+  --version             show program's version number and exit
+"""
+
+ARGPARSE_CHOICES_POSITIONAL = """usage: render [-h] {json,text}
+
+positional arguments:
+  {json,text}  output format
+
+options:
+  -h, --help   show this help message and exit
+"""
+
 MAN_WITH_PROSE_SECTIONS = """FOO(1)
 
 NAME
@@ -184,6 +212,22 @@ class TestPageDocFromText(unittest.TestCase):
         )
         self.assertEqual(doc.subcommand_help("jobs"), "The Jobs API allows you to create, edit, and delete jobs.")
         self.assertTrue(doc.lookup("--profile").takes_arg)
+
+    def test_argparse_subparsers(self) -> None:
+        doc = PageDoc.from_text(ARGPARSE_HELP)
+        self.assertEqual(
+            doc.subcommands,
+            (
+                ("fm", "page frontmatter: kinds, spec, set, patch, check, format, dirs"),
+                ("trace", "wiki-query traces: hook entry point, show, list"),
+                ("merge-driver", "git merge driver for wiki pages"),
+                ("a-very-long-subcommand", "description on its own line"),
+            ),
+        )
+        self.assertEqual(doc.lookup("--version").flags, ("--version",))
+
+    def test_argparse_choices_positional_is_not_subcommands(self) -> None:
+        self.assertEqual(PageDoc.from_text(ARGPARSE_CHOICES_POSITIONAL).subcommands, ())
 
     def test_free_form_headings_need_command_rows(self) -> None:
         self.assertEqual(PageDoc.from_text(MAN_WITH_PROSE_SECTIONS).subcommands, ())

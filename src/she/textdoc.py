@@ -12,7 +12,7 @@ from typing import Dict, List, Optional, Self, Tuple
 
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
 
-PARSER_VERSION = 3  # bump whenever parsing changes, so stored pages are re-parsed from their text
+PARSER_VERSION = 5  # bump whenever parsing changes, so stored pages are re-parsed from their text
 ANSI = re.compile(r"\x1b\[[0-9;?]*[ -/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-Z\\-_]")
 OVERSTRIKE = re.compile(r".\x08")
 LEADING_WHITESPACE = re.compile(r"^[ \t]+", re.MULTILINE)
@@ -25,6 +25,7 @@ SUBCOMMAND_HEADING = re.compile(
     re.IGNORECASE,
 )
 SUBCOMMAND_LINE = re.compile(r"^(?P<name>[a-z][\w.-]*)(?:,\s*[\w-]+)*(?:\s{2,}|\t)(?P<description>\S.*)$")
+ARGPARSE_CHOICES = re.compile(r"^\{(?P<names>[\w.-]+(?:,[\w.-]+)*)\}(?:\s{2,}.*)?$")
 GROUP_HEADING = re.compile(r"^[A-Z][\w/&,'() -]{0,48}:?$")
 NOT_COMMAND_GROUPS = frozenset(
     {"usage", "flags", "global flags", "options", "global options", "arguments", "examples", "example",
@@ -309,6 +310,30 @@ def _command_block(lines: List[str], start: int) -> Optional[List[Tuple[str, str
     return entries or None
 
 
+def _argparse_block(lines: List[str], start: int, choices: frozenset[str]) -> List[Tuple[str, str]]:
+    """Rows under argparse's `{a,b,c}` subparsers line, whose names are among its choices.
+
+    Rows are indented deeper than the `{...}` line. A long name gets its description on
+    the next, deeper-indented line; other deeper lines are wrapped descriptions.
+    """
+    entries: List[Tuple[str, str]] = []
+    base = _indent(lines[start])
+    row_indent: Optional[int] = None
+    for line in lines[start + 1 :]:
+        stripped = line.strip()
+        indent = _indent(line)
+        if not stripped or indent <= base:
+            break
+        name, _, rest = stripped.partition(" ")
+        if name in choices and indent == (row_indent if row_indent is not None else indent):
+            row_indent = indent
+            entries.append((name, rest.strip()))
+        elif entries:
+            name, description = entries[-1]
+            entries[-1] = (name, f"{description} {stripped}".strip())
+    return entries
+
+
 def _subcommands(lines: List[str]) -> List[Tuple[str, str]]:
     found: List[Tuple[str, str]] = []
     seen: set[str] = set()
@@ -324,6 +349,14 @@ def _subcommands(lines: List[str]) -> List[Tuple[str, str]]:
         if not stripped:
             continue
         indent = _indent(line)
+        match ARGPARSE_CHOICES.match(stripped) if indent > 0 else None:
+            case None:
+                pass
+            case choices:
+                names = frozenset(choices.group("names").split(","))
+                for name, description in _argparse_block(lines, index, names):
+                    add(name, description)
+                continue
         if indent <= 2 and SUBCOMMAND_HEADING.match(stripped):
             in_section = True
             continue
