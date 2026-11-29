@@ -39,13 +39,13 @@ One line installs a released `she` and, if Claude Code is installed, the mod. It
 reports whether Ollama and your model are ready:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/AviadKlein/shell-explain/v0.2.0/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/AviadKlein/shell-explain/v0.2.1/install.sh | sh
 ```
 
 Or the same by hand:
 
 ```sh
-uv tool install "git+https://github.com/AviadKlein/shell-explain@v0.2.0"
+uv tool install "git+https://github.com/AviadKlein/shell-explain@v0.2.1"
 claude plugin install she-mod --marketplace AviadKlein/shell-explain
 ```
 

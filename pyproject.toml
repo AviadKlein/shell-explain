@@ -1,6 +1,6 @@
 [project]
 name = "shell-explain"
-version = "0.2.0"
+version = "0.2.1"
 description = "she: explain shell commands in plain English"
 readme = "README.md"
 authors = [

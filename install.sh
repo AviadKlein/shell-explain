@@ -2,13 +2,13 @@
 # Installs a released `she` and, when Claude Code is present, the she-mod.
 # Ollama and the model are the user's to install: this script only checks for them.
 #
-#   curl -fsSL https://raw.githubusercontent.com/AviadKlein/shell-explain/v0.2.0/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/AviadKlein/shell-explain/v0.2.1/install.sh | sh
 #
 # SHE_VERSION picks the release tag (default below); SHE_NO_MOD=1 skips the mod.
 set -eu
 
 REPO="AviadKlein/shell-explain"
-VERSION="${SHE_VERSION:-v0.2.0}"
+VERSION="${SHE_VERSION:-v0.2.1}"
 MODEL="${SHE_MODEL:-qwen3.5:4b}"
 
 say() { printf '%s\n' "$*"; }
